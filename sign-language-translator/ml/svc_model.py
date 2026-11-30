@@ -3,9 +3,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 from pathlib import Path
 import pandas as pd
-from sklearn.metrics import accuracy_score, classification_report
 import numpy as np
-
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "landmarks_xyz.csv"
 
@@ -93,3 +92,10 @@ y_pred = model.predict(X_validation)
 
 print("Accuracy:", accuracy_score(y_validation, y_pred))
 print(classification_report(y_validation, y_pred, zero_division=0))
+
+print("Порядок классов:", model.classes_)
+print(confusion_matrix(
+    y_validation,
+    y_pred,
+    labels=model.classes_,
+))

@@ -8,11 +8,10 @@ def normalize_landmarks(hand):
 
     dx = middle_base.x - wrist.x
     dy = middle_base.y - wrist.y
-    dz = middle_base.z - wrist.z
 
-    scale = math.sqrt(dx**2 + dy**2)
+    scale = math.hypot(dx, dy)
 
-    if scale < 1e-6:
+    if not math.isfinite(scale) or scale < 1e-6:
         return None
 
     features = []

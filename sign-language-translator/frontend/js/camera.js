@@ -91,4 +91,5 @@ export function setupCamera(onLetter) {
     });
 
     window.addEventListener("pagehide", () => stopCamera());
+    return stopCamera;
 }

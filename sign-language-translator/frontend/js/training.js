@@ -1,5 +1,18 @@
 import { accountRequest, openAccount, refreshAccount, watchAccount } from "./account.js";
+import { setupCamera } from "./camera.js";
 import { alphabet, showSign, signHint } from "./alphabet.js";
+
+const cameraButton = document.getElementById("camera-toggle");
+const result = document.getElementById("gesture-result");
+
+const stopCamera = setupCamera((letter) => {
+    const matched = letter === selected;
+    result.textContent = matched
+        ? "Совпало: " + selected + "."
+        : "Модель увидела " + letter + ". Попробуй показать " + selected + " ещё раз.";
+    result.dataset.matched = String(matched);
+    result.hidden = false;
+});
 
 const storageKey = "aslt.learned-signs.v1";
 const progressNote = document.getElementById("progress-note");
@@ -46,6 +59,11 @@ function renderProgress() {
 }
 
 function renderSign() {
+    const dynamic = selected === "J" || selected === "Z";
+    cameraButton.disabled = dynamic;
+    result.hidden = !dynamic;
+    delete result.dataset.matched;
+    result.textContent = dynamic ? "Для " + selected + " пока доступна иллюстрация движения." : "";
     select.value = selected;
     title.textContent = selected;
     showSign(image, selected);
@@ -55,6 +73,8 @@ function renderSign() {
 }
 
 function selectLetter(letter) {
+    if (letter === selected) return;
+    stopCamera();
     selected = letter;
     history.replaceState(null, "", "#" + letter);
     renderSign();

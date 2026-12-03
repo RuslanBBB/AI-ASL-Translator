@@ -474,3 +474,20 @@ h1, h2, h3, p { margin: 0; }
     font-size: clamp(2.8rem, 6.7vw, 6.2rem);
     overflow-wrap: anywhere;
 }
+
+.training-camera {
+    margin-top: clamp(1.5rem, 4vw, 3rem);
+    max-width: 46rem;
+    margin-inline: auto;
+}
+
+.training-result {
+    margin: 0 1rem 1rem;
+    padding: .65rem .85rem;
+    border-radius: .65rem;
+    background: #ffffff10;
+    color: var(--muted);
+}
+
+.training-result[data-matched="true"] { color: #b6f0ca; }
+.training-result[data-matched="false"] { color: #ffcebd; }

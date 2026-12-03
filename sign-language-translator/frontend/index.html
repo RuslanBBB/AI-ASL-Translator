@@ -13,13 +13,13 @@
     <a class="skip-link" href="#translator">К переводчику</a>
     <header class="header">
         <div class="wrap header-row">
-            <a class="logo" href="#translator" aria-label="ASL-T, переводчик">ASL<span>-</span>T<span class="logo-square" aria-hidden="true"></span></a>
+            <a class="logo" href="/" aria-label="ASL-T, переводчик">ASL<span>-</span>T<span class="logo-square" aria-hidden="true"></span></a>
             <nav class="nav" aria-label="Главное меню">
-                <a href="#translator">Переводчик</a>
-                <a href="#library">Библиотека</a>
-                <a href="#training">Тренировка</a>
+                <a href="/">Переводчик</a>
+                <a href="/#library">Библиотека</a>
+                <a href="/training.html">Тренировка</a>
             </nav>
-            <a class="button button-outline header-progress" href="#training">Мой прогресс <span id="nav-progress">0/3</span></a>
+            <button id="account-button" class="button button-outline account-button" type="button" aria-haspopup="dialog">Войти</button>
         </div>
     </header>
 
@@ -31,7 +31,7 @@
                         <p class="eyebrow"><span class="accent-square" aria-hidden="true"></span> Американский жестовый язык</p>
                         <h1 id="translator-title" lang="en">ASL <span>TRANSLATOR</span></h1>
                     </div>
-                    <p class="hero-note">Собирай текст по буквам.<br>Изучай жесты в своём темпе.</p>
+                    <p class="hero-note">Покажи букву в камеру,<br> чтобы добавить её в текст.</p>
                 </div>
 
                 <div class="studio-grid">
@@ -59,16 +59,12 @@
                         </div>
 
                         <div class="output-content">
-                            <div class="mode-switch" aria-label="Режим распознавания">
-                                <button class="mode-current" type="button" aria-pressed="true">Статические</button>
-                                <button type="button" disabled title="Режим в разработке">Динамические</button>
-                            </div>
                             <div class="transcript">
                                 <label for="transcript">Текст</label>
                                 <textarea id="transcript" rows="4" placeholder="Здесь появятся буквы" spellcheck="false"></textarea>
                                 <div id="suggestions" class="suggestions" aria-label="Дополнения слова" hidden></div>
                             </div>
-                            <p class="output-hint">Удерживай жест, чтобы добавить букву. Для повторной буквы убери руку из кадра и покажи жест снова.</p>
+                            <p class="output-hint">Удерживай жест до появления буквы. Перед следующим жестом убери руку из кадра.</p>
                             <div class="output-actions">
                                 <button id="demo-toggle" class="button button-outline" type="button" aria-controls="demo-controls" aria-expanded="false">Попробовать демо</button>
                                 <button id="clear-text" class="button button-text" type="button" disabled>Очистить</button>
@@ -87,51 +83,10 @@
         <section id="library" class="library paper" aria-labelledby="library-title">
             <div class="wrap">
                 <div class="section-heading">
-                    <div>
-                        <p class="eyebrow">Ручной алфавит ASL</p>
-                        <h2 id="library-title" class="display-heading">Библиотека жестов</h2>
-                    </div>
-                    <p>Начни с трёх букв. Открой карточку, чтобы посмотреть положение пальцев и попробовать жест.</p>
+                    <h2 id="library-title" class="display-heading">Библиотека жестов</h2>
+                    <p>Выбери букву, чтобы посмотреть жест.</p>
                 </div>
-
-                <div class="sign-grid">
-                    <button class="sign-card" type="button" data-sign="A" aria-label="Буква A, открыть тренировку">
-                        <span class="sign-letter" aria-hidden="true">A</span>
-                        <img src="assets/sign-A.webp" width="200" height="360" alt="" loading="lazy">
-                        <span class="sign-caption"><span>Буква A</span><span class="sign-marker" data-status-for="A">В тренировку</span></span>
-                    </button>
-                    <button class="sign-card" type="button" data-sign="B" aria-label="Буква B, открыть тренировку">
-                        <span class="sign-letter" aria-hidden="true">B</span>
-                        <img src="assets/sign-B.webp" width="200" height="360" alt="" loading="lazy">
-                        <span class="sign-caption"><span>Буква B</span><span class="sign-marker" data-status-for="B">В тренировку</span></span>
-                    </button>
-                    <button class="sign-card" type="button" data-sign="C" aria-label="Буква C, открыть тренировку">
-                        <span class="sign-letter" aria-hidden="true">C</span>
-                        <img src="assets/sign-C.webp" width="200" height="360" alt="" loading="lazy">
-                        <span class="sign-caption"><span>Буква C</span><span class="sign-marker" data-status-for="C">В тренировку</span></span>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <section id="training" class="training" aria-labelledby="training-title">
-            <div class="wrap training-grid">
-                <div class="training-intro">
-                    <h2 id="training-title" class="display-heading">Тренировка</h2>
-                    <p>Повтори положение руки и отметь букву, когда сможешь показать её без подсказки.</p>
-                    <div class="progress-caption"><label for="progress-bar">Выучено</label> <span id="progress-value" role="status">0 из 3</span></div>
-                    <progress id="progress-bar" max="3" value="0">0 из 3</progress>
-                    <p class="progress-note" id="progress-note">Прогресс хранится в этом браузере.</p>
-                </div>
-                <div class="training-card">
-                    <div class="training-image paper"><img id="training-image" src="assets/sign-A.webp" width="200" height="360" alt="Жест буквы A"></div>
-                    <div class="training-details">
-                        <h3>Буква <span id="training-letter">A</span></h3>
-                        <p id="training-description">Сожми пальцы в кулак. Большой палец оставь сбоку, вдоль указательного.</p>
-                        <button id="learn-sign" class="button button-accent" type="button" aria-pressed="false">Отметить как выученную</button>
-                        <button id="next-sign" class="button button-outline" type="button">Следующая буква</button>
-                    </div>
-                </div>
+                <div id="alphabet" class="alphabet-grid" aria-label="Буквы алфавита"></div>
             </div>
         </section>
     </main>
@@ -143,5 +98,34 @@
             <a href="assets/credits.txt">Источники иллюстраций</a>
         </div>
     </footer>
+
+    <dialog id="account-dialog" class="modal account-modal" aria-labelledby="account-title">
+        <div class="modal-heading">
+            <h2 id="account-title">Вход</h2>
+            <button type="button" class="icon-button" data-close aria-label="Закрыть">×</button>
+        </div>
+        <form id="account-form" class="account-form">
+            <label for="account-username">Имя пользователя</label>
+            <input id="account-username" name="username" autocomplete="username" required
+                   pattern="[a-zA-Z0-9_]{3,30}" title="От 3 до 30 латинских букв, цифр или знаков подчёркивания" autofocus>
+            <label for="account-password">Пароль</label>
+            <input id="account-password" name="password" type="password" autocomplete="current-password"
+                   required minlength="10" maxlength="128">
+            <button id="account-submit" class="button button-accent" type="submit">Войти</button>
+        </form>
+        <button id="account-switch" class="button button-text" type="button">Создать аккаунт</button>
+        <button id="account-logout" class="button button-outline" type="button" hidden>Выйти</button>
+        <p id="account-message" class="form-message" role="status"></p>
+    </dialog>
+
+    <dialog id="sign-dialog" class="modal sign-modal paper" aria-labelledby="sign-title">
+        <div class="modal-heading">
+            <h2 id="sign-title">Жест ASL</h2>
+            <button type="button" class="icon-button" data-close aria-label="Закрыть" autofocus>×</button>
+        </div>
+        <div class="sign-illustration"><img id="sign-image" alt=""></div>
+        <p id="sign-hint" hidden></p>
+        <a id="sign-training" class="button button-dark" href="/training.html">Открыть в тренировке</a>
+    </dialog>
 </body>
 </html>

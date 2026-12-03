@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#141413">
+    <meta name="description" content="Студия американского жестового алфавита. Камера, библиотека букв и тренировка ASL.">
+    <title>Тренировка — ASL-T</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="js/training.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#training">К тренировке</a>
+    <header class="header">
+        <div class="wrap header-row">
+            <a class="logo" href="/" aria-label="ASL-T, переводчик">ASL<span>-</span>T<span class="logo-square" aria-hidden="true"></span></a>
+            <nav class="nav" aria-label="Главное меню">
+                <a href="/">Переводчик</a>
+                <a href="/#library">Библиотека</a>
+                <a href="/training.html" aria-current="page">Тренировка</a>
+            </nav>
+            <button id="account-button" class="button button-outline account-button" type="button" aria-haspopup="dialog">Войти</button>
+        </div>
+    </header>
+    <main id="training" class="training">
+        <div class="wrap">
+            <div class="training-grid">
+                <section class="training-intro" aria-labelledby="training-title">
+                    <h1 id="training-title" class="display-heading">Тренировка</h1>
+                    <p>Повтори жест и отметь букву, когда сможешь показать её без подсказки.</p>
+                    <div class="progress-caption">
+                        <label for="progress-bar">Выучено</label>
+                        <span id="progress-value" role="status">0 из 26</span>
+                    </div>
+                    <progress id="progress-bar" max="26" value="0">0 из 26</progress>
+                    <p id="progress-note" class="progress-note"></p>
+                    <button id="training-account" type="button" class="button button-outline">Войти для синхронизации</button>
+                    <p id="progress-error" class="form-message" role="status"></p>
+                </section>
+                <section class="training-card" aria-labelledby="training-card-title">
+                    <div class="training-image paper"><img id="training-image" src="/assets/sign-A.webp" alt="Жест ASL для буквы A"></div>
+                    <div class="training-details">
+                        <div class="letter-picker">
+                            <h2 id="training-card-title">Буква <span id="training-letter">A</span></h2>
+                            <label for="select-letter">Выбрать букву</label>
+                            <select id="select-letter"></select>
+                        </div>
+                        <p id="training-description" hidden></p>
+                        <button id="learn-sign" class="button button-accent" type="button" aria-pressed="false" disabled>Отметить как выученную</button>
+                        <button id="next-sign" class="button button-outline" type="button">Следующая буква</button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+    <footer class="footer">
+        <div class="wrap footer-row">
+            <a class="logo" href="/" aria-label="ASL-T, наверх">ASL<span>-</span>T</a>
+            <p>Учебный проект по распознаванию жестов ASL</p>
+            <a href="assets/credits.txt">Источники иллюстраций</a>
+        </div>
+    </footer>
+
+
+    <dialog id="account-dialog" class="modal account-modal" aria-labelledby="account-title">
+        <div class="modal-heading">
+            <h2 id="account-title">Вход</h2>
+            <button type="button" class="icon-button" data-close aria-label="Закрыть">×</button>
+        </div>
+        <form id="account-form" class="account-form">
+            <label for="account-username">Имя пользователя</label>
+            <input id="account-username" name="username" autocomplete="username" required
+                   pattern="[a-zA-Z0-9_]{3,30}" title="От 3 до 30 латинских букв, цифр или знаков подчёркивания" autofocus>
+            <label for="account-password">Пароль</label>
+            <input id="account-password" name="password" type="password" autocomplete="current-password"
+                   required minlength="10" maxlength="128">
+            <button id="account-submit" class="button button-accent" type="submit">Войти</button>
+        </form>
+        <button id="account-switch" class="button button-text" type="button">Создать аккаунт</button>
+        <button id="account-logout" class="button button-outline" type="button" hidden>Выйти</button>
+        <p id="account-message" class="form-message" role="status"></p>
+    </dialog>
+</body>
+</html>

@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.auth import initialize_database, router as auth_router
 from backend.inference import load_model, predict_label
 from backend.schemas import PredictRequest, PredictResponse
 
@@ -12,10 +13,12 @@ from backend.schemas import PredictRequest, PredictResponse
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.model = load_model()
+    initialize_database()
     yield
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(auth_router)
 
 
 @app.get("/health")

@@ -26,7 +26,7 @@ export function startHandTracking(video, onLetter, onStatus) {
             let lastVideoTime = -1;
             let candidate = null;
             let consecutive = 0;
-            let lastLetter = null;
+            let submitted = false;
             let emptySamples = 0;
 
             while (!signal.aborted) {
@@ -43,6 +43,8 @@ export function startHandTracking(video, onLetter, onStatus) {
 
                     if (landmarks.length === 1) {
                         emptySamples = 0;
+                    }
+                    if (landmarks.length === 1 && !submitted) {
                         try {
                             const points = landmarks[0].map(({ x, y, z }) => ({ x, y, z }));
                             const label = await predictLetter(points, signal);
@@ -50,12 +52,12 @@ export function startHandTracking(video, onLetter, onStatus) {
 
                             consecutive = label === candidate ? consecutive + 1 : 1;
                             candidate = label;
-                            if (consecutive >= stableSamples && label !== lastLetter) {
-                                lastLetter = label;
+                            if (consecutive >= stableSamples) {
+                                submitted = true;
                                 onLetter(label);
                             }
                             onStatus(consecutive >= stableSamples
-                                ? "Распознано: " + label
+                                ? "Добавлено: " + label + ". Убери руку для следующей буквы."
                                 : "Удерживай жест.");
                         } catch {
                             if (signal.aborted) return;
@@ -63,11 +65,11 @@ export function startHandTracking(video, onLetter, onStatus) {
                             consecutive = 0;
                             onStatus("Не удалось получить ответ от сервера. Повторяем…");
                         }
-                    } else {
+                    } else if (landmarks.length !== 1) {
                         candidate = null;
                         consecutive = 0;
                         emptySamples = landmarks.length === 0 ? emptySamples + 1 : 0;
-                        if (emptySamples >= 2) lastLetter = null;
+                        if (emptySamples >= 2) submitted = false;
                         onStatus(landmarks.length === 0
                             ? "Покажи руку в центре кадра."
                             : "Оставь в кадре одну руку.");

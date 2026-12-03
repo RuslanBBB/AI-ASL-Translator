@@ -221,3 +221,6 @@ __marimo__/
 
 # Local SVC artifact
 /sign-language-translator/models/svc.joblib
+
+# Local account database
+/sign-language-translator/data/aslt.sqlite3*

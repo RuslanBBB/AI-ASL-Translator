@@ -1,6 +1,9 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from backend.inference import load_model, predict_label
 from backend.schemas import PredictRequest, PredictResponse
@@ -27,3 +30,14 @@ def predict(payload: PredictRequest, request: Request) -> PredictResponse:
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return PredictResponse(label=label)
+
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+
+
+@app.get("/hand-landmarker.task", include_in_schema=False)
+def hand_landmarker():
+    return FileResponse(PROJECT_DIR / "models" / "hand_landmarker.task")
+
+
+app.mount("/", StaticFiles(directory=PROJECT_DIR / "frontend", html=True), name="frontend")

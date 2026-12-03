@@ -1,4 +1,4 @@
-import "./camera.js";
+import { setupCamera } from "./camera.js";
 
 const transcript = document.getElementById("transcript");
 const suggestions = document.getElementById("suggestions");
@@ -38,6 +38,12 @@ function updateTranscript() {
     }
 }
 
+function appendLetter(letter) {
+    transcript.value += letter;
+    updateTranscript();
+}
+
+setupCamera(appendLetter);
 transcript.addEventListener("input", updateTranscript);
 clearText.addEventListener("click", () => {
     transcript.value = "";
@@ -51,8 +57,7 @@ demoToggle.addEventListener("click", () => {
 });
 for (const letter of demoControls.querySelectorAll("[data-demo-letter]")) {
     letter.addEventListener("click", () => {
-        transcript.value += letter.dataset.demoLetter;
-        updateTranscript();
+        appendLetter(letter.dataset.demoLetter);
     });
 }
 updateTranscript();

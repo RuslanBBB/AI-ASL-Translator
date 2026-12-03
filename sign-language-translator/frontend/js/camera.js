@@ -1,3 +1,5 @@
+import { startHandTracking } from "./handTracking.js";
+
 const video = document.getElementById("webcam");
 const frame = document.getElementById("camera-frame");
 const button = document.getElementById("camera-toggle");
@@ -7,10 +9,13 @@ const indicator = document.getElementById("camera-indicator");
 const indicatorText = document.getElementById("camera-indicator-text");
 
 let stream = null;
+let stopTracking;
 let requestVersion = 0;
 
 function stopCamera(message = "Камера выключена.") {
     requestVersion += 1;
+    stopTracking?.();
+    stopTracking = undefined;
     stream?.getTracks().forEach((track) => track.stop());
     stream = null;
     video.srcObject = null;
@@ -23,7 +28,7 @@ function stopCamera(message = "Камера выключена.") {
     status.textContent = message;
 }
 
-async function startCamera() {
+async function startCamera(onLetter) {
     if (!navigator.mediaDevices?.getUserMedia) {
         status.textContent = "Открой страницу через HTTPS или localhost для доступа к камере.";
         return;
@@ -61,7 +66,9 @@ async function startCamera() {
         indicatorText.textContent = "Включена";
         buttonLabel.textContent = "Выключить камеру";
         button.disabled = false;
-        status.textContent = "Расположи руку в центре кадра.";
+        stopTracking = startHandTracking(video, onLetter, (message) => {
+            if (status.textContent !== message) status.textContent = message;
+        });
     } catch (error) {
         if (version !== requestVersion) return;
 
@@ -74,12 +81,14 @@ async function startCamera() {
     }
 }
 
-button.addEventListener("click", () => {
-    if (stream) {
-        stopCamera();
-    } else {
-        startCamera();
-    }
-});
+export function setupCamera(onLetter) {
+    button.addEventListener("click", () => {
+        if (stream) {
+            stopCamera();
+        } else {
+            startCamera(onLetter);
+        }
+    });
 
-window.addEventListener("pagehide", () => stopCamera());
+    window.addEventListener("pagehide", () => stopCamera());
+}

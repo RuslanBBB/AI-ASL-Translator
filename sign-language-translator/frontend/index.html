@@ -28,10 +28,9 @@
             <div class="wrap">
                 <div class="hero">
                     <div>
-                        <p class="eyebrow"><span class="accent-square" aria-hidden="true"></span> Американский жестовый язык</p>
                         <h1 id="translator-title" lang="en">ASL <span>TRANSLATOR</span></h1>
                     </div>
-                    <p class="hero-note">Покажи букву в камеру,<br> чтобы добавить её в текст.</p>
+                    <p class="hero-note">Распознавание букв американского жестового языка с камеры.</p>
                 </div>
 
                 <div class="studio-grid">
@@ -66,13 +65,7 @@
                             </div>
                             <p class="output-hint">Удерживай жест до появления буквы. Перед следующим жестом убери руку из кадра.</p>
                             <div class="output-actions">
-                                <button id="demo-toggle" class="button button-outline" type="button" aria-controls="demo-controls" aria-expanded="false">Попробовать демо</button>
                                 <button id="clear-text" class="button button-text" type="button" disabled>Очистить</button>
-                            </div>
-                            <div id="demo-controls" class="demo-controls" aria-label="Демо ввода жестов" hidden>
-                                <button class="button button-outline" type="button" data-demo-letter="A">A</button>
-                                <button class="button button-outline" type="button" data-demo-letter="B">B</button>
-                                <button class="button button-outline" type="button" data-demo-letter="C">C</button>
                             </div>
                         </div>
                     </section>
@@ -80,7 +73,7 @@
             </div>
         </section>
 
-        <section id="library" class="library paper" aria-labelledby="library-title">
+        <section id="library" class="library" aria-labelledby="library-title">
             <div class="wrap">
                 <div class="section-heading">
                     <h2 id="library-title" class="display-heading">Библиотека жестов</h2>
@@ -118,14 +111,14 @@
         <p id="account-message" class="form-message" role="status"></p>
     </dialog>
 
-    <dialog id="sign-dialog" class="modal sign-modal paper" aria-labelledby="sign-title">
+    <dialog id="sign-dialog" class="modal sign-modal" aria-labelledby="sign-title">
         <div class="modal-heading">
             <h2 id="sign-title">Жест ASL</h2>
             <button type="button" class="icon-button" data-close aria-label="Закрыть" autofocus>×</button>
         </div>
         <div class="sign-illustration"><img id="sign-image" alt=""></div>
         <p id="sign-hint" hidden></p>
-        <a id="sign-training" class="button button-dark" href="/training.html">Открыть в тренировке</a>
+        <a id="sign-training" class="button button-accent" href="/training.html">Открыть в тренировке</a>
     </dialog>
 </body>
 </html>

@@ -25,9 +25,7 @@ MODEL_URL = (
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
 if not MODEL_PATH.is_file():
-    print("Скачиваем модель MediaPipe...")
     urlretrieve(MODEL_URL, MODEL_PATH)
-    print("Модель скачана:", MODEL_PATH)
 
 
 BaseOptions = mp.tasks.BaseOptions

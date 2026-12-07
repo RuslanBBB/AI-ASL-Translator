@@ -59,8 +59,6 @@ df["pinky_straightness"] = finger_straightness(
 )
 
 
-# Формирование списка признаков
-
 feature_columns = []
 
 for i in range(21):
@@ -79,8 +77,6 @@ feature_columns.extend([
 ])
 
 
-# Разделение датасета по сессиям
-
 train_df = df[df["session_id"] == "session_01"]
 
 validation_df = df[df["session_id"] == "session_02"]
@@ -92,8 +88,6 @@ X_validation = validation_df[feature_columns]
 y_validation = validation_df["label"]
 
 
-# Создание Random Forest
-
 model = RandomForestClassifier(
     n_estimators=200,
     criterion="gini",
@@ -102,18 +96,9 @@ model = RandomForestClassifier(
     n_jobs=-1
 )
 
-
-# Обучение модели
-
 model.fit(X_train, y_train)
 
-
-# Предсказание
-
 y_pred = model.predict(X_validation)
-
-
-# Оценка качества
 
 print("Количество признаков:", len(feature_columns))
 
@@ -137,9 +122,6 @@ print(confusion_matrix(
     labels=model.classes_
 ))
 
-
-# Важность признаков
-
 importance = pd.Series(
     model.feature_importances_,
     index=feature_columns
@@ -148,9 +130,6 @@ importance = pd.Series(
 print("\nВажные признаки:")
 
 print(importance.sort_values(ascending=False).head(15))
-
-
-# Сохранение модели
 
 MODEL_PATH = (
     Path(__file__).resolve().parent.parent

@@ -1,4 +1,3 @@
-
 {
     "version": "0.2.0",
     "configurations": [
@@ -12,6 +11,15 @@
             "env": {
                 "PYTHONPATH": "${workspaceFolder}/sign-language-translator"
             },
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "SVC: обучение",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "ml.svc_model",
+            "cwd": "${workspaceFolder}/sign-language-translator",
+            "python": "${workspaceFolder}/.venv/bin/python",
             "console": "integratedTerminal"
         }
     ]

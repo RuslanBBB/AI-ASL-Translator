@@ -97,13 +97,8 @@ try:
             for hand_index, hand in enumerate(
                 result.hand_landmarks
             ):
-                points = []
-
-                for point in hand:
-                    x = int(point.x * width)
-                    y = int(point.y * height)
-                    points.append((x, y))
-
+                points = list(map(lambda point: (int(point.x * width), int(point.y * height)), hand))
+                
                 for start, end in CONNECTIONS:
                     cv2.line(
                         frame,

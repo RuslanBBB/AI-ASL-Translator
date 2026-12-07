@@ -219,9 +219,8 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Local classifier artifacts
+# Local SVC artifact
 /sign-language-translator/models/svc.joblib
-/sign-language-translator/models/ensemble.joblib
 
 # Local account database
 /sign-language-translator/data/aslt.sqlite3*

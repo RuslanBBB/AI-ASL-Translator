@@ -1,10 +1,6 @@
 from pathlib import Path
 from urllib.request import urlretrieve
 import time
-import sys
-
-PROJECT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(PROJECT_DIR))
 
 from backend.preprocessing import normalize_landmarks
 from backend.collector import save_sample

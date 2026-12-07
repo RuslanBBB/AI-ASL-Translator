@@ -106,14 +106,16 @@ def limit_auth_attempts(request: Request):
     client = request.client.host if request.client else "unknown"
     window = int(time.time()) // 60
     with database() as connection:
-        connection.execute("DELETE FROM auth_attempts WHERE window < ?", (window,))
+        connection.execute(
+            "DELETE FROM auth_attempts WHERE window < :window", {"window": window}
+        )
         attempts = connection.execute(
             """
-            INSERT INTO auth_attempts (client, window, attempts) VALUES (?, ?, 1)
+            INSERT INTO auth_attempts (client, window, attempts) VALUES (:client, :window, 1)
             ON CONFLICT(client) DO UPDATE SET attempts = attempts + 1
             RETURNING attempts
             """,
-            (client, window),
+            {"client": client, "window": window},
         ).fetchone()["attempts"]
     if attempts > 12:
         raise HTTPException(429, "Слишком много попыток. Попробуй через минуту.")
@@ -125,14 +127,27 @@ def secure_cookie(request: Request) -> bool:
 
 def start_session(request: Request, response: Response, user_id: int):
     token = secrets.token_urlsafe(32)
-    expires_at = int(time.time()) + SESSION_SECONDS
+    now = int(time.time())
     old_token = request.cookies.get(COOKIE_NAME)
     with database() as connection:
-        connection.execute("DELETE FROM sessions WHERE expires_at <= ?", (int(time.time()),))
-        if old_token:
-            connection.execute("DELETE FROM sessions WHERE token_hash = ?", (session_hash(old_token),))
         connection.execute(
-            "INSERT INTO sessions VALUES (?, ?, ?)", (session_hash(token), user_id, expires_at)
+            "DELETE FROM sessions WHERE expires_at <= :now", {"now": now}
+        )
+        if old_token:
+            connection.execute(
+                "DELETE FROM sessions WHERE token_hash = :token_hash",
+                {"token_hash": session_hash(old_token)},
+            )
+        connection.execute(
+            """
+            INSERT INTO sessions (token_hash, user_id, expires_at)
+            VALUES (:token_hash, :user_id, :expires_at)
+            """,
+            {
+                "token_hash": session_hash(token),
+                "user_id": user_id,
+                "expires_at": now + SESSION_SECONDS,
+            },
         )
 
     response.set_cookie(
@@ -149,9 +164,9 @@ def require_user(request: Request):
                 """
                 SELECT users.id, users.username FROM users
                 JOIN sessions ON sessions.user_id = users.id
-                WHERE token_hash = ? AND expires_at > ?
+                WHERE token_hash = :token_hash AND expires_at > :now
                 """,
-                (session_hash(token), int(time.time())),
+                {"token_hash": session_hash(token), "now": int(time.time())},
             ).fetchone()
         if user:
             return user
@@ -170,8 +185,11 @@ def register(credentials: Credentials, request: Request, response: Response) -> 
     try:
         with database() as connection:
             cursor = connection.execute(
-                "INSERT INTO users (username, salt, password_hash) VALUES (?, ?, ?)",
-                (credentials.username, salt, digest),
+                """
+                INSERT INTO users (username, salt, password_hash)
+                VALUES (:username, :salt, :password_hash)
+                """,
+                {"username": credentials.username, "salt": salt, "password_hash": digest},
             )
             user_id = cursor.lastrowid
     except sqlite3.IntegrityError as error:
@@ -185,8 +203,8 @@ def register(credentials: Credentials, request: Request, response: Response) -> 
 def login(credentials: Credentials, request: Request, response: Response) -> Account:
     with database() as connection:
         user = connection.execute(
-            "SELECT id, username, salt, password_hash FROM users WHERE username = ?",
-            (credentials.username,),
+            "SELECT id, username, salt, password_hash FROM users WHERE username = :username",
+            {"username": credentials.username},
         ).fetchone()
 
     digest = password_hash(credentials.password, user["salt"] if user else bytes(16))
@@ -203,7 +221,10 @@ def logout(request: Request, response: Response) -> None:
     token = request.cookies.get(COOKIE_NAME)
     if token:
         with database() as connection:
-            connection.execute("DELETE FROM sessions WHERE token_hash = ?", (session_hash(token),))
+            connection.execute(
+                "DELETE FROM sessions WHERE token_hash = :token_hash",
+                {"token_hash": session_hash(token)},
+            )
     response.delete_cookie(
         COOKIE_NAME, httponly=True, secure=secure_cookie(request), samesite="lax"
     )
@@ -220,19 +241,25 @@ def get_progress(user: User, response: Response) -> Progress:
     response.headers["Cache-Control"] = "no-store"
     with database() as connection:
         rows = connection.execute(
-            "SELECT letter FROM progress WHERE user_id = ? ORDER BY letter", (user["id"],)
+            "SELECT letter FROM progress WHERE user_id = :user_id ORDER BY letter",
+            {"user_id": user["id"]},
         )
         return Progress(learned=[row["letter"] for row in rows])
 
 
 @router.put("/progress/{letter}", status_code=204, dependencies=write_only)
 def set_progress(letter: Letter, change: ProgressChange, user: User) -> None:
+    parameters = {"user_id": user["id"], "letter": letter}
     with database() as connection:
         if change.learned:
             connection.execute(
-                "INSERT INTO progress VALUES (?, ?) ON CONFLICT DO NOTHING", (user["id"], letter)
+                """
+                INSERT INTO progress (user_id, letter) VALUES (:user_id, :letter)
+                ON CONFLICT DO NOTHING
+                """,
+                parameters,
             )
         else:
             connection.execute(
-                "DELETE FROM progress WHERE user_id = ? AND letter = ?", (user["id"], letter)
+                "DELETE FROM progress WHERE user_id = :user_id AND letter = :letter", parameters
             )

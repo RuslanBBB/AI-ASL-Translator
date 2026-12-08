@@ -60,7 +60,19 @@ sign-language-translator/
 Для бэкенда нужен Python 3.14 или новее. В `auth.py` используются шаблонные строки `t"..."`.
 
 ```bash
-pip install numpy pandas scikit-learn mediapipe opencv-python fastapi uvicorn joblib
+cd sign-language-translator
+python -m pip install -r requirements.txt
+```
+
+Для скриптов сбора данных с камеры отдельно установи `mediapipe` и `opencv-python`.
+
+## Запуск бэкенда
+
+В папке `sign-language-translator` скопируй `.env.example` в `.env` и при необходимости измени `ASLT_DB_PATH`. Сервер читает этот файл при запуске. Относительные пути к базе считаются от папки `sign-language-translator`. Переменная, заданная в окружении, имеет приоритет. Если `.env` отсутствует, используется `data/aslt.sqlite3`.
+
+```bash
+python -m ml.svc_model  # один раз, если models/svc.joblib ещё нет
+python -m uvicorn backend.main:app
 ```
 
 ## Обучение моделей

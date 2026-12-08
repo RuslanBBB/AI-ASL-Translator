@@ -44,7 +44,7 @@ Letter = Literal[
 
 
 def database_path() -> Path:
-    return Path(os.environ.get("ASLT_DB_PATH", PROJECT_DIR / "data" / "aslt.sqlite3"))
+    return PROJECT_DIR / os.environ.get("ASLT_DB_PATH", "data/aslt.sqlite3")
 
 
 @contextmanager

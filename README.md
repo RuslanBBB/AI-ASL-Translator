@@ -57,6 +57,8 @@ sign-language-translator/
 
 ## Установка зависимостей
 
+Для бэкенда нужен Python 3.14 или новее. В `auth.py` используются шаблонные строки `t"..."`.
+
 ```bash
 pip install numpy pandas scikit-learn mediapipe opencv-python fastapi uvicorn joblib
 ```

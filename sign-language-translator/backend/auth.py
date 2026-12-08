@@ -6,6 +6,7 @@ import sqlite3
 import time
 from contextlib import contextmanager
 from pathlib import Path
+from string.templatelib import Template
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
@@ -58,6 +59,11 @@ def database():
         connection.close()
 
 
+def execute_sql(connection: sqlite3.Connection, query: Template) -> sqlite3.Cursor:
+    # Each interpolation is a SQLite value, never part of the SQL text.
+    return connection.execute("?".join(query.strings), query.values)
+
+
 def initialize_database():
     database_path().parent.mkdir(parents=True, exist_ok=True)
     with database() as connection:
@@ -106,16 +112,14 @@ def limit_auth_attempts(request: Request):
     client = request.client.host if request.client else "unknown"
     window = int(time.time()) // 60
     with database() as connection:
-        connection.execute(
-            "DELETE FROM auth_attempts WHERE window < :window", {"window": window}
-        )
-        attempts = connection.execute(
-            """
-            INSERT INTO auth_attempts (client, window, attempts) VALUES (:client, :window, 1)
+        execute_sql(connection, t"DELETE FROM auth_attempts WHERE window < {window}")
+        attempts = execute_sql(
+            connection,
+            t"""
+            INSERT INTO auth_attempts (client, window, attempts) VALUES ({client}, {window}, 1)
             ON CONFLICT(client) DO UPDATE SET attempts = attempts + 1
             RETURNING attempts
             """,
-            {"client": client, "window": window},
         ).fetchone()["attempts"]
     if attempts > 12:
         raise HTTPException(429, "Слишком много попыток. Попробуй через минуту.")
@@ -130,24 +134,15 @@ def start_session(request: Request, response: Response, user_id: int):
     now = int(time.time())
     old_token = request.cookies.get(COOKIE_NAME)
     with database() as connection:
-        connection.execute(
-            "DELETE FROM sessions WHERE expires_at <= :now", {"now": now}
-        )
+        execute_sql(connection, t"DELETE FROM sessions WHERE expires_at <= {now}")
         if old_token:
-            connection.execute(
-                "DELETE FROM sessions WHERE token_hash = :token_hash",
-                {"token_hash": session_hash(old_token)},
-            )
-        connection.execute(
-            """
+            execute_sql(connection, t"DELETE FROM sessions WHERE token_hash = {session_hash(old_token)}")
+        execute_sql(
+            connection,
+            t"""
             INSERT INTO sessions (token_hash, user_id, expires_at)
-            VALUES (:token_hash, :user_id, :expires_at)
+            VALUES ({session_hash(token)}, {user_id}, {now + SESSION_SECONDS})
             """,
-            {
-                "token_hash": session_hash(token),
-                "user_id": user_id,
-                "expires_at": now + SESSION_SECONDS,
-            },
         )
 
     response.set_cookie(
@@ -160,13 +155,13 @@ def require_user(request: Request):
     token = request.cookies.get(COOKIE_NAME)
     if token:
         with database() as connection:
-            user = connection.execute(
-                """
+            user = execute_sql(
+                connection,
+                t"""
                 SELECT users.id, users.username FROM users
                 JOIN sessions ON sessions.user_id = users.id
-                WHERE token_hash = :token_hash AND expires_at > :now
+                WHERE token_hash = {session_hash(token)} AND expires_at > {int(time.time())}
                 """,
-                {"token_hash": session_hash(token), "now": int(time.time())},
             ).fetchone()
         if user:
             return user
@@ -184,12 +179,12 @@ def register(credentials: Credentials, request: Request, response: Response) -> 
     digest = password_hash(credentials.password, salt)
     try:
         with database() as connection:
-            cursor = connection.execute(
-                """
+            cursor = execute_sql(
+                connection,
+                t"""
                 INSERT INTO users (username, salt, password_hash)
-                VALUES (:username, :salt, :password_hash)
+                VALUES ({credentials.username}, {salt}, {digest})
                 """,
-                {"username": credentials.username, "salt": salt, "password_hash": digest},
             )
             user_id = cursor.lastrowid
     except sqlite3.IntegrityError as error:
@@ -202,9 +197,9 @@ def register(credentials: Credentials, request: Request, response: Response) -> 
 @router.post("/login", dependencies=auth_write)
 def login(credentials: Credentials, request: Request, response: Response) -> Account:
     with database() as connection:
-        user = connection.execute(
-            "SELECT id, username, salt, password_hash FROM users WHERE username = :username",
-            {"username": credentials.username},
+        user = execute_sql(
+            connection,
+            t"SELECT id, username, salt, password_hash FROM users WHERE username = {credentials.username}",
         ).fetchone()
 
     digest = password_hash(credentials.password, user["salt"] if user else bytes(16))
@@ -221,10 +216,7 @@ def logout(request: Request, response: Response) -> None:
     token = request.cookies.get(COOKIE_NAME)
     if token:
         with database() as connection:
-            connection.execute(
-                "DELETE FROM sessions WHERE token_hash = :token_hash",
-                {"token_hash": session_hash(token)},
-            )
+            execute_sql(connection, t"DELETE FROM sessions WHERE token_hash = {session_hash(token)}")
     response.delete_cookie(
         COOKIE_NAME, httponly=True, secure=secure_cookie(request), samesite="lax"
     )
@@ -240,26 +232,20 @@ def me(user: User, response: Response) -> Account:
 def get_progress(user: User, response: Response) -> Progress:
     response.headers["Cache-Control"] = "no-store"
     with database() as connection:
-        rows = connection.execute(
-            "SELECT letter FROM progress WHERE user_id = :user_id ORDER BY letter",
-            {"user_id": user["id"]},
-        )
+        rows = execute_sql(connection, t"SELECT letter FROM progress WHERE user_id = {user["id"]} ORDER BY letter")
         return Progress(learned=[row["letter"] for row in rows])
 
 
 @router.put("/progress/{letter}", status_code=204, dependencies=write_only)
 def set_progress(letter: Letter, change: ProgressChange, user: User) -> None:
-    parameters = {"user_id": user["id"], "letter": letter}
     with database() as connection:
         if change.learned:
-            connection.execute(
-                """
-                INSERT INTO progress (user_id, letter) VALUES (:user_id, :letter)
+            execute_sql(
+                connection,
+                t"""
+                INSERT INTO progress (user_id, letter) VALUES ({user["id"]}, {letter})
                 ON CONFLICT DO NOTHING
                 """,
-                parameters,
             )
         else:
-            connection.execute(
-                "DELETE FROM progress WHERE user_id = :user_id AND letter = :letter", parameters
-            )
+            execute_sql(connection, t"DELETE FROM progress WHERE user_id = {user["id"]} AND letter = {letter}")

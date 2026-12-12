@@ -1,19 +1,13 @@
-from pathlib import Path
-from urllib.request import urlretrieve
+import os
 import time
-import sys
-
-PROJECT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(PROJECT_DIR))
-
+from urllib.request import urlretrieve
+from backend.config import LANGUAGE, MODELS_DIR
 from backend.preprocessing import normalize_landmarks
 from backend.collector import save_sample
 
 import cv2
 import mediapipe as mp
 
-PROJECT_DIR = Path(__file__).resolve().parent.parent
-MODELS_DIR = PROJECT_DIR / "models"
 MODEL_PATH = MODELS_DIR / "hand_landmarker.task"
 
 MODEL_URL = (
@@ -54,9 +48,14 @@ CONNECTIONS = [
 ]
 
 
-cap = cv2.VideoCapture(1)
+session_id = os.getenv("SESSION_ID", "session_02")
+if LANGUAGE == "rsl":
+    letter = os.getenv("RSL_LETTER", "").strip().upper()
+    if len(letter) != 1 or letter not in "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ":
+        raise ValueError("Укажи одну русскую букву в RSL_LETTER")
+    print("Пробел сохраняет букву", letter, session_id)
 
-session_id = "session_02"
+cap = cv2.VideoCapture(int(os.getenv("CAMERA_INDEX", "1")))
 
 if not cap.isOpened():
     raise RuntimeError("Не удалось открыть камеру")
@@ -155,17 +154,24 @@ try:
             if key == ord("Q"):
                 break
 
-            if ord("a") <= key <= ord("z"):
-                if len(result.hand_landmarks) == 1:
-                    label = chr(key).upper()
+            if LANGUAGE == "rsl":
+                if key != ord(" "):
+                    continue
+                label = letter
+            elif ord("a") <= key <= ord("z"):
+                label = chr(key).upper()
+            else:
+                continue
 
-                    features = normalize_landmarks(
-                        result.hand_landmarks[0]
-                    )
+            if len(result.hand_landmarks) == 1:
 
-                    if features is not None:
-                        save_sample(label, features, session_id)
-                        print(f"Сохранён пример буквы {label}")
+                features = normalize_landmarks(
+                    result.hand_landmarks[0]
+                )
+
+                if features is not None:
+                    save_sample(label, features, session_id)
+                    print(f"Сохранён пример буквы {label}")
 
 finally:
     cap.release()

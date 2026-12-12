@@ -1,13 +1,17 @@
-import os
-import time
+from pathlib import Path
 from urllib.request import urlretrieve
-from backend.config import LANGUAGE, MODELS_DIR
+import time
+import os
+from dotenv import load_dotenv
+
 from backend.preprocessing import normalize_landmarks
 from backend.collector import save_sample
 
 import cv2
 import mediapipe as mp
 
+load_dotenv()
+MODELS_DIR = Path(os.getenv("MODELS_DIR", "models"))
 MODEL_PATH = MODELS_DIR / "hand_landmarker.task"
 
 MODEL_URL = (
@@ -48,14 +52,9 @@ CONNECTIONS = [
 ]
 
 
-session_id = os.getenv("SESSION_ID", "session_02")
-if LANGUAGE == "rsl":
-    letter = os.getenv("RSL_LETTER", "").strip().upper()
-    if len(letter) != 1 or letter not in "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ":
-        raise ValueError("Укажи одну русскую букву в RSL_LETTER")
-    print("Пробел сохраняет букву", letter, session_id)
+cap = cv2.VideoCapture(1)
 
-cap = cv2.VideoCapture(int(os.getenv("CAMERA_INDEX", "1")))
+session_id = "session_02"
 
 if not cap.isOpened():
     raise RuntimeError("Не удалось открыть камеру")
@@ -154,24 +153,17 @@ try:
             if key == ord("Q"):
                 break
 
-            if LANGUAGE == "rsl":
-                if key != ord(" "):
-                    continue
-                label = letter
-            elif ord("a") <= key <= ord("z"):
-                label = chr(key).upper()
-            else:
-                continue
+            if ord("a") <= key <= ord("z"):
+                if len(result.hand_landmarks) == 1:
+                    label = chr(key).upper()
 
-            if len(result.hand_landmarks) == 1:
+                    features = normalize_landmarks(
+                        result.hand_landmarks[0]
+                    )
 
-                features = normalize_landmarks(
-                    result.hand_landmarks[0]
-                )
-
-                if features is not None:
-                    save_sample(label, features, session_id)
-                    print(f"Сохранён пример буквы {label}")
+                    if features is not None:
+                        save_sample(label, features, session_id)
+                        print(f"Сохранён пример буквы {label}")
 
 finally:
     cap.release()

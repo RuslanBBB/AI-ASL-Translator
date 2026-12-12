@@ -1,9 +1,0 @@
-fastapi
-uvicorn
-python-dotenv
-numpy
-pandas
-scikit-learn
-joblib
-opencv-contrib-python
-mediapipe

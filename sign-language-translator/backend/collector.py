@@ -4,8 +4,18 @@ from pathlib import Path
 
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "landmarks_xyz.csv"
 
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
-def save_sample(label, features, session_id):
+DATA_PATHS = {
+    "ASL": DATA_DIR / "landmarks_xyz.csv",
+    "RSL": DATA_DIR / "rsl_landmarks_xyz.csv"
+}
+
+
+def save_sample(label, features, session_id, language="ASL"):
+
+    data_path = DATA_PATHS[language]
+    
     if len(features) != 63:
         raise ValueError("Ожидалось 63 признака")
 

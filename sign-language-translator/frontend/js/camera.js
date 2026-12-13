@@ -1,3 +1,4 @@
+import { language } from "./alphabet.js";
 import { startHandTracking } from "./handTracking.js";
 
 const video = document.getElementById("webcam");
@@ -9,13 +10,18 @@ const indicator = document.getElementById("camera-indicator");
 const indicatorText = document.getElementById("camera-indicator-text");
 
 let stream = null;
-let stopTracking;
+const cue = document.createElement("span");
+cue.className = "camera-cue";
+cue.setAttribute("aria-hidden", "true");
+frame.append(cue);
+let tracker;
 let requestVersion = 0;
 
 function stopCamera(message = "Камера выключена.") {
     requestVersion += 1;
-    stopTracking?.();
-    stopTracking = undefined;
+    tracker?.stop();
+    tracker = undefined;
+    cue.textContent = "";
     stream?.getTracks().forEach((track) => track.stop());
     stream = null;
     video.srcObject = null;
@@ -28,7 +34,7 @@ function stopCamera(message = "Камера выключена.") {
     status.textContent = message;
 }
 
-async function startCamera(onLetter) {
+async function startCamera(track) {
     if (!navigator.mediaDevices?.getUserMedia) {
         status.textContent = "Открой страницу через HTTPS или localhost для доступа к камере.";
         return;
@@ -66,9 +72,7 @@ async function startCamera(onLetter) {
         indicatorText.textContent = "Включена";
         buttonLabel.textContent = "Выключить камеру";
         button.disabled = false;
-        stopTracking = startHandTracking(video, onLetter, (message) => {
-            if (status.textContent !== message) status.textContent = message;
-        });
+        track();
     } catch (error) {
         if (version !== requestVersion) return;
 
@@ -81,15 +85,25 @@ async function startCamera(onLetter) {
     }
 }
 
-export function setupCamera(onLetter) {
+export function setupCamera(onLetter, useMotion) {
+    function track() {
+        tracker = startHandTracking(video, onLetter, (message, prompt = "") => {
+            if (cue.textContent !== prompt) cue.textContent = prompt;
+            if (status.textContent !== message) status.textContent = message;
+        }, language, useMotion());
+    }
+
     button.addEventListener("click", () => {
         if (stream) {
             stopCamera();
         } else {
-            startCamera(onLetter);
+            startCamera(track);
         }
     });
 
     window.addEventListener("pagehide", () => stopCamera());
-    return stopCamera;
+    return () => {
+        cue.textContent = "";
+        tracker?.reset(language, useMotion());
+    };
 }

@@ -1,20 +1,19 @@
 import { accountRequest, openAccount, refreshAccount, watchAccount } from "./account.js";
 import { setupCamera } from "./camera.js";
-import { alphabet, showSign, signHint } from "./alphabet.js";
+import { alphabet, hashLetter, isMotion, language, names, setupLanguages, showSign, signHint } from "./alphabet.js";
 
-const cameraButton = document.getElementById("camera-toggle");
 const result = document.getElementById("gesture-result");
 
-const stopCamera = setupCamera((letter) => {
+const resetTracking = setupCamera((letter) => {
     const matched = letter === selected;
     result.textContent = matched
         ? "Совпало: " + selected + "."
         : "Модель увидела " + letter + ". Попробуй показать " + selected + " ещё раз.";
     result.dataset.matched = String(matched);
     result.hidden = false;
-});
+}, () => isMotion(selected));
 
-const storageKey = "aslt.learned-signs.v1";
+let storageKey;
 const progressNote = document.getElementById("progress-note");
 const progressError = document.getElementById("progress-error");
 const progressBar = document.getElementById("progress-bar");
@@ -29,21 +28,33 @@ let account;
 let revision = 0;
 let ready = false;
 let saving = false;
-const guestLearned = new Set();
-let learned = guestLearned;
+const guests = { ASL: new Set(), RSL: new Set() };
+let guestLearned;
+let learned = new Set();
 let guestStorageAvailable = true;
+let selected;
 
-try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-    if (Array.isArray(saved)) {
-        saved.filter((letter) => alphabet.includes(letter)).forEach((letter) => guestLearned.add(letter));
+function renderLanguage() {
+    document.title = "Тренировка " + names[language] + " — ASL-T";
+    storageKey = language === "ASL" ? "aslt.learned-signs.v1" : "aslt.learned-signs.rsl.v1";
+    guestLearned = guests[language];
+    try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+        if (guestStorageAvailable && Array.isArray(saved)) {
+            guestLearned.clear();
+            saved.filter((letter) => alphabet.includes(letter)).forEach((letter) => guestLearned.add(letter));
+        }
+    } catch {
+        guestStorageAvailable = false;
     }
-} catch {
-    guestStorageAvailable = false;
+    progressBar.max = alphabet.length;
+    select.replaceChildren();
+    for (const letter of alphabet) select.add(new Option(letter, letter));
+    selected = alphabet.includes(hashLetter()) ? hashLetter() : alphabet[0];
+    history.replaceState(null, "", "#" + selected);
+    if (account !== undefined) loadProgress(account);
+    renderSign();
 }
-
-for (const letter of alphabet) select.add(new Option(letter, letter));
-let selected = alphabet.includes(location.hash.slice(1)) ? location.hash.slice(1) : "A";
 
 function renderProgress() {
     const isLearned = learned.has(selected);
@@ -59,14 +70,16 @@ function renderProgress() {
 }
 
 function renderSign() {
-    const dynamic = selected === "J" || selected === "Z";
-    cameraButton.disabled = dynamic;
-    result.hidden = !dynamic;
+    resetTracking();
+    result.hidden = true;
     delete result.dataset.matched;
-    result.textContent = dynamic ? "Для " + selected + " пока доступна иллюстрация движения." : "";
+    document.getElementById("training-mode").textContent = isMotion(selected)
+        ? "Движение · экспериментальный режим. Дождись команды «Сейчас!» и выполни жест."
+        : "Удерживай позу, пока камера не определит букву.";
     select.value = selected;
     title.textContent = selected;
     showSign(image, selected);
+    document.getElementById("camera-target").textContent = selected;
     description.textContent = signHint(selected);
     description.hidden = !description.textContent;
     renderProgress();
@@ -74,7 +87,6 @@ function renderSign() {
 
 function selectLetter(letter) {
     if (letter === selected) return;
-    stopCamera();
     selected = letter;
     history.replaceState(null, "", "#" + letter);
     renderSign();
@@ -91,9 +103,9 @@ async function loadProgress(value) {
     if (!account) return;
 
     try {
-        const progress = await accountRequest("progress");
+        const progress = await accountRequest("progress?language=" + language);
         if (current !== revision) return;
-        learned = new Set(progress.learned);
+        learned = new Set(progress.learned.filter((letter) => alphabet.includes(letter)));
         ready = true;
     } catch (error) {
         if (current !== revision) return;
@@ -108,7 +120,7 @@ async function loadProgress(value) {
 
 select.addEventListener("change", () => selectLetter(select.value));
 window.addEventListener("hashchange", () => {
-    const letter = location.hash.slice(1);
+    const letter = hashLetter();
     if (alphabet.includes(letter)) selectLetter(letter);
 });
 document.getElementById("next-sign").addEventListener("click", () => {
@@ -125,7 +137,7 @@ learn.addEventListener("click", async () => {
         saving = true;
         renderProgress();
         try {
-            await accountRequest("progress/" + letter, { method: "PUT", data: { learned: mark } });
+            await accountRequest("progress/" + encodeURIComponent(letter) + "?language=" + language, { method: "PUT", data: { learned: mark } });
         } catch (error) {
             if (current !== revision) return;
             if (error.status === 401) {
@@ -156,5 +168,5 @@ learn.addEventListener("click", async () => {
     renderProgress();
 });
 
-renderSign();
+setupLanguages(renderLanguage);
 watchAccount(loadProgress);

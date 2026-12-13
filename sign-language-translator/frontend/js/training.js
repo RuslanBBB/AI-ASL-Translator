@@ -1,6 +1,6 @@
 import { accountRequest, openAccount, refreshAccount, watchAccount } from "./account.js";
 import { setupCamera } from "./camera.js";
-import { alphabet, hashLetter, isMotion, language, names, setupLanguages, showSign, signHint } from "./alphabet.js";
+import { alphabet, hashLetter, hasCameraClass, language, names, setupLanguages, showSign, signHint } from "./alphabet.js";
 
 const result = document.getElementById("gesture-result");
 
@@ -11,7 +11,7 @@ const resetTracking = setupCamera((letter) => {
         : "Модель увидела " + letter + ". Попробуй показать " + selected + " ещё раз.";
     result.dataset.matched = String(matched);
     result.hidden = false;
-}, () => isMotion(selected));
+}, () => hasCameraClass(selected));
 
 let storageKey;
 const progressNote = document.getElementById("progress-note");
@@ -73,9 +73,9 @@ function renderSign() {
     resetTracking();
     result.hidden = true;
     delete result.dataset.matched;
-    document.getElementById("training-mode").textContent = isMotion(selected)
-        ? "Движение · экспериментальный режим. Дождись команды «Сейчас!» и выполни жест."
-        : "Удерживай позу, пока камера не определит букву.";
+    document.getElementById("training-note").textContent = hasCameraClass(selected)
+        ? "Удерживай позу, пока камера не определит букву."
+        : "Справочная буква. В модели нет этого класса. Можно изучить рисунок и отметить букву вручную.";
     select.value = selected;
     title.textContent = selected;
     showSign(image, selected);

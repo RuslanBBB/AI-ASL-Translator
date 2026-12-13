@@ -41,10 +41,6 @@
                     <section class="camera-card" aria-labelledby="camera-title">
                         <div class="card-bar">
                             <h2 id="camera-title">Камера</h2>
-                            <div class="segmented mode-switch" role="group" aria-label="Режим распознавания">
-                                <button type="button" data-mode="pose">Поза</button>
-                                <button type="button" data-mode="motion">Движение</button>
-                            </div>
                             <span id="camera-indicator" class="camera-indicator"><span aria-hidden="true"></span><span id="camera-indicator-text">Выключена</span></span>
                         </div>
                         <div id="camera-frame" class="camera-frame">
@@ -57,7 +53,7 @@
                             <button id="camera-toggle" class="button button-accent" type="button"><span class="camera-icon" aria-hidden="true"></span><span id="camera-button-label">Включить камеру</span></button>
                             <p id="camera-status" role="status">Для камеры потребуется разрешение браузера.</p>
                         </div>
-                        <p id="mode-help" class="output-hint"></p>
+                        <p class="output-hint">Удерживай жест до появления буквы. Перед следующим жестом убери руку из кадра.</p>
                     </section>
 
                     <section class="output-card" aria-labelledby="output-title">
@@ -71,11 +67,6 @@
                                 <label for="transcript">Текст</label>
                                 <textarea id="transcript" rows="4" placeholder="Здесь появятся буквы" spellcheck="false"></textarea>
                                 <div id="suggestions" class="suggestions" aria-label="Дополнения слова" hidden></div>
-                            </div>
-                            <div class="motion-entry">
-                                <p>Буквы в движении <span id="motion-list" class="sr-only"></span></p>
-                                <div id="motion-keys" aria-label="Быстрый ввод букв"></div>
-                                <p>Нажми на букву или выбери режим «Движение».</p>
                             </div>
                             <div class="output-actions">
                                 <button id="space" class="button button-outline" type="button">Пробел</button>
@@ -100,7 +91,7 @@
                 <div class="library-info">
                     <span id="library-info"></span>
                     <span>Выбери букву, чтобы посмотреть жест</span>
-                    <span class="motion-legend">Проверка в движении</span>
+                    <span class="reference-legend">Справочная буква, без проверки камерой</span>
                 </div>
                 <div id="alphabet" class="alphabet-grid" aria-label="Буквы алфавита"></div>
             </div>

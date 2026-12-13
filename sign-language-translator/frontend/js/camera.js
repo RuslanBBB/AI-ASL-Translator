@@ -1,4 +1,5 @@
 import { language } from "./alphabet.js";
+import { recognition } from "./api.js";
 import { startHandTracking } from "./handTracking.js";
 
 const video = document.getElementById("webcam");
@@ -85,15 +86,17 @@ async function startCamera(track) {
     }
 }
 
-export function setupCamera(onLetter, useMotion) {
+export function setupCamera(onLetter, isEnabled = () => true) {
     function track() {
+        if (!isEnabled()) return;
         tracker = startHandTracking(video, onLetter, (message, prompt = "") => {
             if (cue.textContent !== prompt) cue.textContent = prompt;
             if (status.textContent !== message) status.textContent = message;
-        }, language, useMotion());
+        }, language);
     }
 
     button.addEventListener("click", () => {
+        if (!isEnabled()) return;
         if (stream) {
             stopCamera();
         } else {
@@ -102,8 +105,27 @@ export function setupCamera(onLetter, useMotion) {
     });
 
     window.addEventListener("pagehide", () => stopCamera());
+    let revision = 0;
     return () => {
+        const current = ++revision;
         cue.textContent = "";
-        tracker?.reset(language, useMotion());
+        if (!isEnabled()) {
+            if (stream) stopCamera();
+            button.disabled = true;
+            status.textContent = "Для этой буквы доступна справочная карточка.";
+            return;
+        }
+        button.disabled = false;
+        tracker?.reset(language);
+        recognition(language).then((info) => {
+            if (current !== revision) return;
+            if (!info.available) {
+                if (stream) stopCamera(info.detail);
+                status.textContent = info.detail;
+                button.disabled = true;
+            }
+        }).catch((error) => {
+            if (current === revision) status.textContent = error.message;
+        });
     };
 }

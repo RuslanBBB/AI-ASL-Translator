@@ -1,97 +1,104 @@
-"""Integration checks with a temporary account database and the project's CSVs."""
+"""API integration with the user's saved RSL classifier and isolated accounts."""
 import os
+import shutil
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import joblib
 import numpy as np
 import pandas as pd
 from fastapi.testclient import TestClient
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
 
-from backend.alphabets import ALPHABET, MOTION
-from backend.collector import DATA_PATHS
+import backend.inference as inference
+from backend.alphabets import ALPHABET
 from backend.main import app
-from backend.preprocessing import COORDINATE_COLUMNS
+from backend.preprocessing import COORDINATE_COLUMNS, build_features
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 
 
-def hand(points):
-    return [dict(zip("xyz", point)) for point in points]
-
-
-def motion_clip(letter):
-    """Synthetic paths exercise the rules, not their accuracy on real hands."""
-    pose = np.zeros((21, 3))
-    pose[5:9, 0] = -0.3
-    pose[17:, 0] = 0.3
-    pose[5:, 1] = -1
-    for tip in {
-        "Ё": [], "Й": [16, 20], "З": [8], "К": [8, 12], "Ц": [8, 12],
-        "Щ": [8, 12, 16], "Ъ": [8], "Ь": [8], "J": [20], "Z": [8],
-    }[letter]:
-        pose[tip, 1] -= 0.8
-    pose[4] = [-1, -0.8, 0]
-    clip = []
-    for t in np.linspace(0, 1, 25):
-        points = pose.copy()
-        if letter in "ЁЙ":
-            a = 1.2 * t
-            points[:, :2] = points[:, :2] @ [[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]]
-        elif letter in "ЗZ":
-            points[:, 0] += np.interp(t, [0, .3, .7, 1], [0, .8, 0, .8])
-            points[:, 1] += t
-        elif letter == "К":
-            points[[8, 12], 1] += .75 * t
-        elif letter in "ЦЩ":
-            points[:, 1] += t
-        elif letter == "J":
-            points[:, 1] += np.interp(t, [0, .65, 1], [0, 1, .6])
-            points[:, 0] += .6 * t
-        else:
-            points[:, 0] += t if letter == "Ъ" else -t
-        clip.append(hand(.5 + .12 * points))
-    return clip
+def raw_hand(row):
+    # The collector and API must agree after translating and scaling a hand.
+    xyz = row[COORDINATE_COLUMNS].to_numpy(dtype=float).reshape(21, 3) * .1 + .5
+    return [dict(zip("xyz", point)) for point in xyz]
 
 
 class AlphabetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        temp = cls.enterClassContext(TemporaryDirectory())
-        cls.enterClassContext(patch.dict(os.environ, {"ASLT_DB_PATH": str(Path(temp) / "test.db")}))
+        temp = Path(cls.enterClassContext(TemporaryDirectory()))
+        cls.enterClassContext(patch.dict(os.environ, {"ASLT_DB_PATH": str(temp / "account.db")}))
+        cls.enterClassContext(patch.object(inference, "MODELS_DIR", temp / "models"))
+        cls.enterClassContext(patch.object(inference, "MODEL_PATH", temp / "legacy.joblib"))
+        rsl_path = inference.MODELS_DIR / "rsl" / "svc.joblib"
+        rsl_path.parent.mkdir(parents=True)
+        shutil.copyfile(PROJECT_DIR / "models/rsl/svc.joblib", rsl_path)
+        cls.rsl = joblib.load(rsl_path)
+        cls.rsl_samples = pd.read_csv(PROJECT_DIR / "data/rsl_landmarks_xyz.csv")
+        asl_samples = pd.read_csv(PROJECT_DIR / "data/landmarks_xyz.csv")
+        train = asl_samples[asl_samples.session_id == "session_01"]
+        asl = make_pipeline(StandardScaler(), SVC(C=100, kernel="rbf", gamma="scale"))
+        asl.fit(build_features(train), train.label)
+        asl_path = inference.MODELS_DIR / "asl/svc.joblib"
+        asl_path.parent.mkdir()
+        joblib.dump(asl, asl_path)
+        cls.asl = asl
+        cls.asl_samples = asl_samples
         cls.client = cls.enterClassContext(TestClient(app))
 
-    def test_static_routing(self):
-        for lang, path in DATA_PATHS.items():
-            df = pd.read_csv(path)
-            samples = df[df.session_id == "session_01"].drop_duplicates("label")
-            self.assertEqual(set(samples.label), set(ALPHABET[lang]) - set(MOTION[lang]))
-            for _, row in samples.iterrows():
-                with self.subTest(lang=lang, letter=row.label):
-                    xyz = row[COORDINATE_COLUMNS].to_numpy(dtype=float).reshape(21, 3)
-                    payload = {"language": lang, "landmarks": hand(xyz * .1 + .5)}
-                    res = self.client.post("/predict", json=payload)
-                    self.assertEqual(res.json(), {"label": row.label})
-                    if lang == "ASL" and row.label == "A":
-                        del payload["language"]
-                        self.assertEqual(self.client.post("/predict", json=payload).json(), res.json())
+    def test_api_matches_saved_models(self):
+        for lang, samples, model in [
+            ("RSL", self.rsl_samples, self.rsl),
+            ("ASL", self.asl_samples, self.asl),
+        ]:
+            # One example per class and an entire held-out session. This tests
+            # transport and preprocessing, not model accuracy.
+            samples = pd.concat([
+                samples[samples.session_id == "session_01"].drop_duplicates("label"),
+                samples[samples.session_id == "session_02"],
+            ])
+            expected = model.predict(build_features(samples))
+            for (_, row), letter in zip(samples.iterrows(), expected, strict=True):
+                res = self.client.post("/predict", json={"language": lang, "landmarks": raw_hand(row)})
+                self.assertEqual(res.status_code, 200, res.text)
+                self.assertEqual(res.json(), {"label": str(letter)})
+                self.assertIn(res.json()["label"], ALPHABET[lang])
 
-    def test_wrong_inputs(self):
-        pose = hand(np.zeros((21, 3)))
-        for lang, points in [("RSL", pose), ("ASL", pose[:-1]), ("FR", motion_clip("J")[0])]:
-            res = self.client.post("/predict", json={"language": lang, "landmarks": points})
-            self.assertEqual(res.status_code, 422)
-        for frames in [[pose], [pose] * 41, [pose[:-1]] * 12]:
-            res = self.client.post("/predict/motion", json={"language": "RSL", "frames": frames})
-            self.assertEqual(res.status_code, 422)
+    def test_concurrent_languages(self):
+        def predict(lang):
+            samples = self.rsl_samples if lang == "RSL" else self.asl_samples
+            res = self.client.post("/predict", json={"language": lang, "landmarks": raw_hand(samples.iloc[0])})
+            return lang, res.json()["label"]
+        with ThreadPoolExecutor(4) as pool:
+            for lang, label in pool.map(predict, ["RSL", "ASL"] * 8):
+                self.assertIn(label, ALPHABET[lang])
 
-    def test_motion_routing(self):
-        for lang, letters in MOTION.items():
-            for letter in letters:
-                with self.subTest(letter=letter):
-                    clip = motion_clip(letter)
-                    for frames, label in [(clip, letter), ([clip[0]] * 15, None)]:
-                        body = {"language": lang, "frames": frames}
-                        self.assertEqual(self.client.post("/predict/motion", json=body).json(), {"label": label})
+    def test_missing_model_does_not_disable_other_language(self):
+        available = self.client.app.state.models.pop("ASL")
+        self.client.app.state.model_errors["ASL"] = "Модель ASL не найдена."
+        try:
+            self.assertEqual(self.client.get("/api/recognition?language=RSL").json()["labels"],
+                             list(self.rsl.classes_))
+            response = self.client.post("/predict", json={
+                "language": "ASL", "landmarks": raw_hand(self.asl_samples.iloc[0])})
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.json()["detail"], "Модель ASL не найдена.")
+        finally:
+            self.client.app.state.models["ASL"] = available
+            del self.client.app.state.model_errors["ASL"]
+
+    def test_validation_and_removed_endpoint(self):
+        hand = raw_hand(self.rsl_samples.iloc[0])
+        for language, points in [("FR", hand), ("RSL", hand[:-1]), ("RSL", [hand[0]] * 21)]:
+            response = self.client.post("/predict", json={"language": language, "landmarks": points})
+            self.assertEqual(response.status_code, 422)
+        self.assertIn(self.client.post("/predict/motion", json={}).status_code, (404, 405))
 
     def test_progress(self):
         headers = {"X-ASLT-Request": "1"}
@@ -102,10 +109,7 @@ class AlphabetTest(unittest.TestCase):
                 res = self.client.put(f"/api/progress/{letter}?language={lang}",
                                       headers=headers, json={"learned": True})
                 self.assertEqual(res.status_code, 204)
+        self.assertEqual(set(self.client.get("/api/progress").json()["learned"]), set(ALPHABET["ASL"]))
+        self.assertEqual(set(self.client.get("/api/progress?language=RSL").json()["learned"]), set(ALPHABET["RSL"]))
         self.assertEqual(self.client.put("/api/progress/A?language=RSL", headers=headers,
                                          json={"learned": False}).status_code, 422)
-        self.assertEqual(self.client.put("/api/progress/А?language=RSL", headers=headers,
-                                         json={"learned": False}).status_code, 204)
-        self.assertEqual(set(self.client.get("/api/progress").json()["learned"]), set(ALPHABET["ASL"]))
-        russian = self.client.get("/api/progress?language=RSL").json()["learned"]
-        self.assertEqual(set(russian), set(ALPHABET["RSL"]) - {"А"})

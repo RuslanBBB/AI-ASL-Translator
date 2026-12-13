@@ -1,11 +1,11 @@
-import { predict } from "./api.js";
+import { predictLetter } from "./api.js";
 
 const visionUrl = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
 const stableSamples = 3;
 
-export function startHandTracking(video, onLetter, onStatus, language, motion) {
-    // Changing the target must invalidate pending responses and the old
-    // motion window, but the same MediaPipe instance can keep running.
+export function startHandTracking(video, onLetter, onStatus, language) {
+    // Ignore pending responses when the language or training target changes.
+    // Keep the loaded MediaPipe instance for the next prediction.
     let capture = new AbortController();
     let stopped = false;
 
@@ -30,19 +30,15 @@ export function startHandTracking(video, onLetter, onStatus, language, motion) {
             let consecutive = 0;
             let submitted = false;
             let emptySamples = 0;
-            let started = 0;
-            let frames = [];
 
             while (!stopped) {
-                await new Promise((resolve) => setTimeout(resolve, motion ? 60 : 160));
+                await new Promise((resolve) => setTimeout(resolve, 180));
                 if (stopped) return;
                 if (capture !== lastCapture) {
                     candidate = null;
                     consecutive = 0;
                     emptySamples = 0;
                     submitted = false;
-                    started = 0;
-                    frames = [];
                     lastCapture = capture;
                 }
                 const { signal } = capture;
@@ -61,54 +57,30 @@ export function startHandTracking(video, onLetter, onStatus, language, motion) {
                     consecutive = 0;
                     emptySamples = landmarks.length === 0 ? emptySamples + 1 : 0;
                     if (emptySamples >= 2) submitted = false;
-                    if (emptySamples >= 2 || landmarks.length > 1) {
-                        started = 0;
-                        frames = [];
-                    }
-                    onStatus(landmarks.length > 1 ? "Оставь в кадре одну руку."
-                        : motion ? "Покажи начальную позу и дождись команды." : "Покажи руку в центре кадра.");
+                    onStatus(landmarks.length > 1 ? "Оставь в кадре одну руку." : "Покажи руку в центре кадра.");
                     continue;
                 }
                 emptySamples = 0;
                 if (submitted) continue;
                 const points = landmarks[0].map(({ x, y, z }) => ({ x, y, z }));
-                if (motion) {
-                    const now = performance.now();
-                    if (!started) started = now;
-                    if (now - started < 450) {
-                        onStatus("Замри в начальной позе…", "Приготовься");
-                        continue;
-                    }
-                    frames.push(points);
-                    onStatus("Сейчас! Выполни движение и задержись в конце.", "Сейчас!");
-                    if (frames.length < 8 || (now - started < 2150 && frames.length < 40)) continue;
-                }
-
                 try {
-                    const label = await predict(motion ? frames : points, language, motion, signal);
+                    const label = await predictLetter(points, language, signal);
                     if (signal.aborted) continue;
-                    if (label === null) {
-                        submitted = true;
-                        onStatus("Движение не распознано. Убери руку и повтори жест.");
-                        continue;
-                    }
                     consecutive = label === candidate ? consecutive + 1 : 1;
                     candidate = label;
-                    if (motion || consecutive >= stableSamples) {
+                    if (consecutive >= stableSamples) {
                         submitted = true;
                         onLetter(label);
                         onStatus("Распознано «" + label + "». Убери руку для следующей буквы.", label);
                     } else {
                         onStatus("Удерживай жест.");
                     }
-                } catch {
+                } catch (error) {
                     if (signal.aborted) continue;
                     candidate = null;
                     consecutive = 0;
-                    onStatus("Не удалось получить ответ от сервера. Повторяем…");
+                    onStatus(error.message || "Не удалось получить ответ от сервера.");
                 }
-                frames = [];
-                started = 0;
             }
         } catch {
             if (!stopped) {
@@ -121,11 +93,10 @@ export function startHandTracking(video, onLetter, onStatus, language, motion) {
 
     track();
     return {
-        reset(nextLanguage, nextMotion) {
+        reset(nextLanguage) {
             capture.abort();
             capture = new AbortController();
             language = nextLanguage;
-            motion = nextMotion;
         },
         stop() {
             stopped = true;

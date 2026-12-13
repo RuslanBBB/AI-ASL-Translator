@@ -1,4 +1,4 @@
-import { alphabet, isMotion, linkTo, names, language, showSign, signHint } from "./alphabet.js";
+import { alphabet, hasCameraClass, linkTo, names, language, showSign, signHint } from "./alphabet.js";
 
 const grid = document.getElementById("alphabet");
 const dialog = document.getElementById("sign-dialog");
@@ -18,8 +18,8 @@ export function renderLibrary(appendLetter) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "alphabet-letter";
-        button.setAttribute("aria-label", "Показать жест " + letter + (isMotion(letter) ? ", в движении" : ""));
-        button.classList.toggle("motion", isMotion(letter));
+        button.setAttribute("aria-label", "Показать жест " + letter + (!hasCameraClass(letter) ? ", справочная буква" : ""));
+        button.classList.toggle("reference-only", !hasCameraClass(letter));
         const icon = document.createElement("span");
         icon.className = "dactyl";
         icon.setAttribute("aria-hidden", "true");

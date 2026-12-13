@@ -522,21 +522,16 @@ h1, h2, h3, p { margin: 0; }
     color: var(--ink);
     background: var(--accent);
 }
-.mode-switch button { min-height: 1.8rem; font-size: .8rem; }
 .header-row .nav { margin-right: auto; margin-left: clamp(0rem, 3vw, 3rem); }
 .hero h1:lang(ru) { font-size: clamp(1.95rem, 9.2vw, 7.5rem); }
 .card-bar { flex-wrap: wrap; }
-#mode-help, #training-mode { padding: 0 1rem .95rem; color: var(--muted); font-size: .85rem; }
+.output-hint, #training-note { padding: 0 1rem .95rem; color: var(--muted); font-size: .85rem; }
 .output-card .card-bar { min-height: 4.1rem; }
 .output-actions #clear-text { margin-left: auto; }
-.motion-entry { font-size: .82rem; color: var(--muted); }
-.motion-entry p:first-child { color: var(--paper); font-weight: 600; }
-#motion-keys { display: flex; gap: .32rem; margin-block: .45rem; flex-wrap: wrap; }
-#motion-keys button { padding: .3rem; min-width: 2.1rem; min-height: 2.3rem; color: var(--accent); }
 .library-info { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1.3rem; margin-bottom: 1.3rem; color: var(--muted); font-size: .9rem; }
 #library-info { color: var(--paper); font-weight: 650; }
-.motion-legend { margin-left: auto; }
-.motion-legend::before, .alphabet-letter.motion::after {
+.reference-legend { margin-left: auto; }
+.reference-legend::before, .alphabet-letter.reference-only::after {
     content: "";
     background: #adbcff;
     border-radius: 50%;
@@ -544,7 +539,7 @@ h1, h2, h3, p { margin: 0; }
     height: .45rem;
     width: .45rem;
 }
-.motion-legend::before { vertical-align: middle; margin-right: .55rem; }
+.reference-legend::before { vertical-align: middle; margin-right: .55rem; }
 
 .alphabet-letter {
     position: relative;
@@ -556,7 +551,7 @@ h1, h2, h3, p { margin: 0; }
     padding: 1rem .35rem .7rem;
     font-size: 1.55rem;
 }
-.alphabet-letter.motion::after { position: absolute; top: .7rem; right: .7rem; }
+.alphabet-letter.reference-only::after { position: absolute; top: .7rem; right: .7rem; }
 .dactyl { display: block; font: normal min(38vh, 15rem)/1.1 Tel; letter-spacing: 0; color: var(--ink); }
 .training-image .dactyl { font-size: min(11rem, 15vw); }
 .alphabet-letter .dactyl { font-size: 4.2rem; color: #cdd5ea; }
@@ -578,7 +573,7 @@ h1, h2, h3, p { margin: 0; }
     .training-intro .display-heading { font-size: clamp(2.5rem, 9vw, 4rem); }
     .training-image .dactyl { font-size: 10rem; }
     .section-heading { align-items: start; flex-direction: column; }
-    .motion-legend { margin-left: 0; }
+    .reference-legend { margin-left: 0; }
 }
 @media (max-width: 36rem) {
     .header-row { gap: .9rem .5rem; }
@@ -587,12 +582,10 @@ h1, h2, h3, p { margin: 0; }
     .header-row .language-switch { order: 2; width: 100%; }
     .header-row .language-switch button { flex: 1; }
     .card-bar { gap: .6rem; }
-    .mode-switch { width: 100%; order: 1; }
-    .mode-switch button { flex: 1; min-height: 2.2rem; }
     .library .section-heading { margin-bottom: 1rem; }
     .alphabet-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .alphabet-letter .dactyl { font-size: clamp(2.7rem, 13vw, 4rem); }
-    .alphabet-letter.motion::after { top: .45rem; right: .45rem; }
+    .alphabet-letter.reference-only::after { top: .45rem; right: .45rem; }
     .library-info { font-size: .82rem; }
     .output-actions { gap: .25rem; }
     .output-actions .button { padding-inline: .5rem; }

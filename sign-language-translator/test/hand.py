@@ -92,7 +92,7 @@ if language not in ("ASL", "RSL"):
 cap = cv2.VideoCapture(1)
 if not cap.isOpened():
     cap.release()
-    cap = cv2.VideoCapture(0)
+    cap = cv2.VideoCapture(1)
 
 session_id = "session_02"
 

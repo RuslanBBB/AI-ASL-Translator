@@ -8,6 +8,42 @@ from backend.collector import save_sample
 import cv2
 import mediapipe as mp
 
+RSL_KEYS = {
+    "f": "А",
+    ",": "Б",
+    "d": "В",
+    "u": "Г",
+    "l": "Д",
+    "t": "Е",
+    ";": "Ж",
+    "p": "З",
+    "b": "И",
+    "q": "Й",
+    "r": "К",
+    "k": "Л",
+    "v": "М",
+    "y": "Н",
+    "j": "О",
+    "g": "П",
+    "h": "Р",
+    "c": "С",
+    "n": "Т",
+    "e": "У",
+    "a": "Ф",
+    "[": "Х",
+    "w": "Ц",
+    "x": "Ч",
+    "i": "Ш",
+    "o": "Щ",
+    "]": "Ъ",
+    "s": "Ы",
+    "m": "Ь",
+    "'": "Э",
+    ".": "Ю",
+    "z": "Я",
+    "`": "Ё"
+}
+
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 MODELS_DIR = PROJECT_DIR / "models"
 MODEL_PATH = MODELS_DIR / "hand_landmarker.task"
@@ -63,6 +99,11 @@ try:
 
         while True:
             success, frame = cap.read()
+
+            language = input("Выберите язык (ASL/RSL): ").strip().upper()
+
+            if language not in ("ASL", "RSL"):
+                raise ValueError("Неизвестный язык")
 
             if not success:
                 break
@@ -144,7 +185,14 @@ try:
             if key == ord("Q"):
                 break
 
-            if ord("a") <= key <= ord("z"):
+            label = None
+
+            if language == "ASL":
+                if ord("a") <= key <= ord("z"):
+                    label = chr(key).upper()
+
+            elif language == "RSL":
+                label = RSL_KEYS.get(chr(key))
                 if len(result.hand_landmarks) == 1:
                     label = chr(key).upper()
 

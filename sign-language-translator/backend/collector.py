@@ -2,8 +2,6 @@
 import csv
 from pathlib import Path
 
-DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "landmarks_xyz.csv"
-
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 DATA_PATHS = {
@@ -14,17 +12,19 @@ DATA_PATHS = {
 
 def save_sample(label, features, session_id, language="ASL"):
 
+    if language not in DATA_PATHS:
+        raise ValueError(f"Неизвестный язык: {language}")
     data_path = DATA_PATHS[language]
     
     if len(features) != 63:
         raise ValueError("Ожидалось 63 признака")
 
     need_header = (
-        not DATA_PATH.exists()
-        or DATA_PATH.stat().st_size == 0
+        not data_path.exists()
+        or data_path.stat().st_size == 0
     )
 
-    with open(DATA_PATH, "a", newline="", encoding="utf-8") as file:
+    with open(data_path, "a", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
 
         if need_header:
@@ -39,5 +39,5 @@ def save_sample(label, features, session_id, language="ASL"):
 
         writer.writerow([label, session_id] + features)
 
-    print("Путь к CSV:", DATA_PATH.resolve())
-    print("Размер файла:", DATA_PATH.stat().st_size, "байт")
+    print("Путь к CSV:", data_path.resolve())
+    print("Размер файла:", data_path.stat().st_size, "байт")

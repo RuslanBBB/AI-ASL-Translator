@@ -84,7 +84,15 @@ CONNECTIONS = [
 ]
 
 
+language = input("Выберите язык (ASL/RSL): ").strip().upper()
+
+if language not in ("ASL", "RSL"):
+    raise ValueError("Неизвестный язык")
+
 cap = cv2.VideoCapture(1)
+if not cap.isOpened():
+    cap.release()
+    cap = cv2.VideoCapture(0)
 
 session_id = "session_02"
 
@@ -99,11 +107,6 @@ try:
 
         while True:
             success, frame = cap.read()
-
-            language = input("Выберите язык (ASL/RSL): ").strip().upper()
-
-            if language not in ("ASL", "RSL"):
-                raise ValueError("Неизвестный язык")
 
             if not success:
                 break
@@ -193,16 +196,12 @@ try:
 
             elif language == "RSL":
                 label = RSL_KEYS.get(chr(key))
-                if len(result.hand_landmarks) == 1:
-                    label = chr(key).upper()
 
-                    features = normalize_landmarks(
-                        result.hand_landmarks[0]
-                    )
-
-                    if features is not None:
-                        save_sample(label, features, session_id)
-                        print(f"Сохранён пример буквы {label}")
+            if label is not None and len(result.hand_landmarks) == 1:
+                features = normalize_landmarks(result.hand_landmarks[0])
+                if features is not None:
+                    save_sample(label, features, session_id, language)
+                    print(f"Сохранён пример буквы {label}")
 
 finally:
     cap.release()

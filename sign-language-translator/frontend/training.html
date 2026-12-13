@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#141413">
-    <meta name="description" content="Студия американского жестового алфавита. Камера, библиотека букв и тренировка ASL.">
+    <meta name="description" content="Русский и американский жестовые алфавиты. Ввод с камеры, библиотека букв и тренировка РЖЯ и ASL.">
     <title>Тренировка — ASL-T</title>
     <link rel="stylesheet" href="style.css">
     <script type="module" src="js/training.js"></script>
@@ -19,6 +19,10 @@
                 <a href="/#library">Библиотека</a>
                 <a href="/training.html" aria-current="page">Тренировка</a>
             </nav>
+            <div class="language-switch segmented" role="group" aria-label="Язык жестов">
+                <button type="button" data-lang="RSL">Русский</button>
+                <button type="button" data-lang="ASL">Английский</button>
+            </div>
             <button id="account-button" class="button button-outline account-button" type="button" aria-haspopup="dialog">Войти</button>
         </div>
     </header>
@@ -38,7 +42,7 @@
                     <p id="progress-error" class="form-message" role="status"></p>
                 </section>
                 <section class="training-card" aria-labelledby="training-card-title">
-                    <div class="training-image paper"><img id="training-image" src="/assets/sign-A.webp" alt="Жест ASL для буквы A"></div>
+                    <div class="training-image paper" id="training-image"></div>
                     <div class="training-details">
                         <div class="letter-picker">
                             <h2 id="training-card-title">Буква <span id="training-letter">A</span></h2>
@@ -59,6 +63,7 @@
                 </div>
                     <div id="camera-frame" class="camera-frame">
                         <video id="webcam" autoplay playsinline muted hidden></video>
+                        <div id="camera-target" class="dactyl" aria-hidden="true"></div>
                         <div class="camera-overlay" aria-hidden="true">
                             <i></i><i></i><i></i><i></i>
                         </div>
@@ -67,6 +72,7 @@
                         <button id="camera-toggle" class="button button-accent" type="button"><span class="camera-icon" aria-hidden="true"></span><span id="camera-button-label">Включить камеру</span></button>
                         <p id="camera-status" role="status">Для камеры потребуется разрешение браузера.</p>
                     </div>
+                <p id="training-mode"></p>
                 <p id="gesture-result" class="training-result" role="status" hidden></p>
             </section>
         </div>
@@ -74,7 +80,7 @@
     <footer class="footer">
         <div class="wrap footer-row">
             <a class="logo" href="/" aria-label="ASL-T, наверх">ASL<span>-</span>T</a>
-            <p>Учебный проект по распознаванию жестов ASL</p>
+            <p>Дактильные азбуки РЖЯ и ASL</p>
             <a href="assets/credits.txt">Источники иллюстраций</a>
         </div>
     </footer>

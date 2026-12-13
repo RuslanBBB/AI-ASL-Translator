@@ -1,3 +1,5 @@
+"""Train on session_01 and validate on session_02."""
+import argparse
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -8,76 +10,61 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
-PROJECT_DIR = Path(__file__).resolve().parent.parent
-
-from backend.inference import MODEL_PATH
+from backend.alphabets import ALPHABET, MOTION, Language
+from backend.collector import DATA_PATHS
 from backend.preprocessing import build_features
 
-DATA_DIR = PROJECT_DIR / "data"
+MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 
-DATA_PATHS = {
-    "ASL": DATA_DIR / "landmarks_xyz.csv",
-    "RSL": DATA_DIR / "rsl_landmarks_xyz.csv"
-}
+
+def model_path(language: Language) -> Path:
+    return MODELS_DIR / language.lower() / "svc-session01.joblib"
+
+
+def fit_svc(language: Language, samples: pd.DataFrame):
+    expected = set(ALPHABET[language]) - set(MOTION[language])
+    if set(samples["label"]) != expected:
+        raise ValueError(f"{language}: проверь набор статических букв в CSV")
+    if language == "RSL":
+        model = SVC(C=1, kernel="linear")
+    else:
+        model = make_pipeline(StandardScaler(), SVC(C=100, kernel="rbf", gamma="scale"))
+    return model.fit(build_features(samples), samples["label"])
+
+
+def train_site_model(language: Language, *, report: bool = False):
+    df = pd.read_csv(DATA_PATHS[language])
+    train = df[df.session_id == "session_01"]
+    model = fit_svc(language, train)
+    if report:
+        validation = df[df.session_id == "session_02"]
+        predicted = model.predict(build_features(validation))
+        print(language, "session_01 → session_02")
+        print("Validation accuracy:", accuracy_score(validation.label, predicted))
+        print(classification_report(validation.label, predicted, zero_division=0))
+        print("Порядок классов:", model.classes_)
+        print(confusion_matrix(validation.label, predicted, labels=model.classes_))
+
+    return model
 
 
 def main():
-    language = input("Выберите язык (ASL/RSL): ").strip().upper()
-
-    if language not in DATA_PATHS:
-        raise ValueError("Неизвестный язык")
-
-    data_path = DATA_PATHS[language]
-
-    MODEL_PATH = (
-        PROJECT_DIR / "models" / language.lower() / "svc.joblib"
-    )
-
-    df = pd.read_csv(data_path)
-
-    train_df = df[df["session_id"] == "session_01"]
-    validation_df = df[df["session_id"] == "session_02"]
-
-    X_train = build_features(train_df)
-    y_train = train_df["label"]
-
-    X_validation = build_features(validation_df)
-    y_validation = validation_df["label"]
-    if language == "RSL":
-        model = SVC(
-            C=1,
-            kernel="linear"
-        )
-    else:
-        model = make_pipeline(
-            StandardScaler(),
-            SVC(C=100, kernel="rbf", gamma="scale")
-        )
-
-    model.fit(X_train, y_train)
-    print("Train accuracy:", model.score(X_train, y_train))
-    print("Validation accuracy:", model.score(X_validation, y_validation))
-    y_pred = model.predict(X_validation)
-
-    print("Accuracy:", accuracy_score(y_validation, y_pred))
-    print(classification_report(y_validation, y_pred, zero_division=0))
-
-    print("Порядок классов:", model.classes_)
-    print(confusion_matrix(
-        y_validation,
-        y_pred,
-        labels=model.classes_,
-    ))
-
-    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=MODEL_PATH.parent, delete=False) as temporary:
-        temporary_path = Path(temporary.name)
-    try:
-        joblib.dump(model, temporary_path)
-        temporary_path.replace(MODEL_PATH)
-    finally:
-        temporary_path.unlink(missing_ok=True)
-    print("Модель сохранена:", MODEL_PATH)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("language", type=str.upper, choices=[*ALPHABET, "ALL"],
+                        default="ALL", nargs="?")
+    args = parser.parse_args()
+    for language in ALPHABET if args.language == "ALL" else [args.language]:
+        model = train_site_model(language, report=True)
+        path = model_path(language)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=path.parent, delete=False) as temporary:
+            temporary_path = Path(temporary.name)
+        try:
+            joblib.dump(model, temporary_path)
+            temporary_path.replace(path)
+        finally:
+            temporary_path.unlink(missing_ok=True)
+        print("Модель по session_01 сохранена:", path)
 
 
 if __name__ == "__main__":

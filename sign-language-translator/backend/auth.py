@@ -7,10 +7,12 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 from string.templatelib import Template
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, StringConstraints
+
+from backend.alphabets import ALPHABET, Language
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 COOKIE_NAME = "aslt_session"
@@ -37,10 +39,7 @@ class ProgressChange(BaseModel):
     learned: bool
 
 
-Letter = Literal[
-    "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
-    "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
-]
+Letter = Annotated[str, StringConstraints(pattern=r"^[A-ZА-ЯЁ]$")]
 
 
 def database_path() -> Path:
@@ -229,15 +228,18 @@ def me(user: User, response: Response) -> Account:
 
 
 @router.get("/progress")
-def get_progress(user: User, response: Response) -> Progress:
+def get_progress(user: User, response: Response, language: Language = "ASL") -> Progress:
     response.headers["Cache-Control"] = "no-store"
     with database() as connection:
         rows = execute_sql(connection, t"SELECT letter FROM progress WHERE user_id = {user["id"]} ORDER BY letter")
-        return Progress(learned=[row["letter"] for row in rows])
+        return Progress(learned=[row["letter"] for row in rows if row["letter"] in ALPHABET[language]])
 
 
 @router.put("/progress/{letter}", status_code=204, dependencies=write_only)
-def set_progress(letter: Letter, change: ProgressChange, user: User) -> None:
+def set_progress(letter: Letter, change: ProgressChange, user: User, language: Language = "ASL") -> None:
+    # Latin and Cyrillic code points are disjoint, including A and А.
+    if letter not in ALPHABET[language]:
+        raise HTTPException(422, "Буква не входит в выбранный алфавит.")
     with database() as connection:
         if change.learned:
             execute_sql(

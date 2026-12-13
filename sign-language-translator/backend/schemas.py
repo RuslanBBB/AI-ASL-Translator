@@ -1,4 +1,8 @@
+from typing import Annotated
+
 from pydantic import BaseModel, Field, FiniteFloat
+
+from backend.alphabets import Language
 
 
 class Landmark(BaseModel):
@@ -8,6 +12,7 @@ class Landmark(BaseModel):
 
 
 class PredictRequest(BaseModel):
+    language: Language = "ASL"
     landmarks: list[Landmark] = Field(
         min_length=21,
         max_length=21,
@@ -17,3 +22,14 @@ class PredictRequest(BaseModel):
 
 class PredictResponse(BaseModel):
     label: str
+
+
+class MotionRequest(BaseModel):
+    language: Language
+    frames: list[Annotated[list[Landmark], Field(min_length=21, max_length=21)]] = Field(
+        min_length=8, max_length=40
+    )
+
+
+class MotionResponse(BaseModel):
+    label: str | None

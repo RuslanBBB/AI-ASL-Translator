@@ -31,3 +31,8 @@ https://commons.wikimedia.org/wiki/File:Sign_language_Z.svg
 Тексты лицензий находятся в этой папке.
 
 Фотография для области камеры сгенерирована для проекта ASL-T.
+
+Русская дактильная азбука — Tel 1.050, © 2020 Ilya Zherikov.
+Консультанты по жестовому языку — Sergey Razumov, Zaur Grigoryev.
+https://github.com/ilyazherikov/tel
+SIL Open Font License 1.1, см. tel-OFL.txt. Файл шрифта без изменений.

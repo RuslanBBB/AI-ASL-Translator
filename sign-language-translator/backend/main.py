@@ -6,9 +6,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.alphabets import ALPHABET
 from backend.auth import initialize_database, router as auth_router
 from backend.inference import load_model, predict_label
-from backend.schemas import PredictRequest, PredictResponse
+from backend.motion import predict_motion
+from backend.schemas import MotionRequest, MotionResponse, PredictRequest, PredictResponse
 
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -17,7 +19,7 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     load_dotenv(PROJECT_DIR / ".env")
-    app.state.model = load_model()
+    app.state.models = {language: load_model(language) for language in ALPHABET}
     initialize_database()
     yield
 
@@ -34,10 +36,15 @@ def health():
 @app.post("/predict", response_model=PredictResponse)
 def predict(payload: PredictRequest, request: Request) -> PredictResponse:
     try:
-        label = predict_label(request.app.state.model, payload.landmarks)
+        label = predict_label(request.app.state.models[payload.language], payload.landmarks)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return PredictResponse(label=label)
+
+
+@app.post("/predict/motion")
+def motion(payload: MotionRequest) -> MotionResponse:
+    return MotionResponse(label=predict_motion(payload.language, payload.frames))
 
 
 @app.get("/hand-landmarker.task", include_in_schema=False)

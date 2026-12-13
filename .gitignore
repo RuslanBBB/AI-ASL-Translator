@@ -224,3 +224,9 @@ __marimo__/
 
 # Local account database
 /sign-language-translator/data/aslt.sqlite3*
+
+# Locally fitted ASL and RSL classifiers
+/sign-language-translator/models/asl/*.joblib
+/sign-language-translator/models/rsl/*.joblib
+/sign-language-translator/models/asl/*.pkl
+/sign-language-translator/models/rsl/*.pkl

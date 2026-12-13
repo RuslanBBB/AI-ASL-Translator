@@ -94,7 +94,7 @@ if not cap.isOpened():
     cap.release()
     cap = cv2.VideoCapture(1)
 
-session_id = "session_02"
+session_id = "session_01"
 
 if not cap.isOpened():
     raise RuntimeError("Не удалось открыть камеру")

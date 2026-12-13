@@ -11,7 +11,20 @@ from pathlib import Path
 import joblib
 
 
-DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "landmarks_xyz.csv"
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = PROJECT_DIR / "data"
+
+DATA_PATHS = {
+    "ASL": DATA_DIR / "landmarks_xyz.csv",
+    "RSL": DATA_DIR / "rsl_landmarks_xyz.csv"
+}
+
+language = input("Выберите язык (ASL/RSL): ").strip().upper()
+
+if language not in DATA_PATHS:
+    raise ValueError("Неизвестный язык")
+
+DATA_PATH = DATA_PATHS[language]
 
 df = pd.read_csv(DATA_PATH)
 
@@ -131,11 +144,10 @@ print("\nВажные признаки:")
 
 print(importance.sort_values(ascending=False).head(15))
 
-MODEL_PATH = (
-    Path(__file__).resolve().parent.parent
-    / "models"
-    / "random_forest.pkl"
-)
+MODEL_DIR = PROJECT_DIR / "models" / language.lower()
+MODEL_DIR.mkdir(parents=True, exist_ok=True)
+
+MODEL_PATH = MODEL_DIR / "random_forest.pkl"
 
 joblib.dump(model, MODEL_PATH)
 

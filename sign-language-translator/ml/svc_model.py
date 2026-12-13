@@ -1,4 +1,4 @@
-"""Validate SVC on a held-out session, then fit the site classifier."""
+"""Train on session_01 and validate on session_02."""
 import argparse
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -18,7 +18,7 @@ MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 
 
 def model_path(language: Language) -> Path:
-    return MODELS_DIR / language.lower() / "svc-site.joblib"
+    return MODELS_DIR / language.lower() / "svc-session01.joblib"
 
 
 def fit_svc(language: Language, samples: pd.DataFrame):
@@ -34,10 +34,10 @@ def fit_svc(language: Language, samples: pd.DataFrame):
 
 def train_site_model(language: Language, *, report: bool = False):
     df = pd.read_csv(DATA_PATHS[language])
+    train = df[df.session_id == "session_01"]
+    model = fit_svc(language, train)
     if report:
-        train = df[df.session_id == "session_01"]
         validation = df[df.session_id == "session_02"]
-        model = fit_svc(language, train)
         predicted = model.predict(build_features(validation))
         print(language, "session_01 → session_02")
         print("Validation accuracy:", accuracy_score(validation.label, predicted))
@@ -45,9 +45,7 @@ def train_site_model(language: Language, *, report: bool = False):
         print("Порядок классов:", model.classes_)
         print(confusion_matrix(validation.label, predicted, labels=model.classes_))
 
-    # Only the deployment model sees both sessions. Never report its training
-    # score as validation accuracy.
-    return fit_svc(language, df[df.session_id.isin(["session_01", "session_02"])])
+    return model
 
 
 def main():
@@ -66,7 +64,7 @@ def main():
             temporary_path.replace(path)
         finally:
             temporary_path.unlink(missing_ok=True)
-        print("Модель сайта по обеим сессиям сохранена:", path)
+        print("Модель по session_01 сохранена:", path)
 
 
 if __name__ == "__main__":
